@@ -4,7 +4,8 @@ cat > README.md << 'EOF'
 ## Curso
 - **Siglas:** CI-0117 — Programación Paralela y Concurrente
 - **Ciclo:** I-2026
-- **Profesores:** Christian Asch y Jonathan Esquivel
+- **Profesor:** Christian Asch 
+- **EStudiantes:** Paula Sofia Grell Araya y Jeremy Valverde.
 
 ## Descripción
 
@@ -15,7 +16,7 @@ Pipeline de procesamiento de imágenes en escala de grises (formato PGM) que apl
 ### Requisitos
 - GCC con soporte C99
 - make
-- Python 3 (solo para generar imágenes de prueba)
+- Python 3 (Es para la generación de imágenes de prueba)
 
 ### Comandos
 
@@ -159,4 +160,4 @@ Observaciones:
 ## Estado del Proyecto
 
 - **Fase 1 (Serial):** Completa. Los 5 filtros funcionan correctamente integrados con la biblioteca del profe. Tiempos de referencia recopilados para los 3 tamaños.
-- **Fase 2 (OpenMP + MPI):** Pendiente.
+- **Fase 2 (OpenMP + MPI):** Pendiente para la siguiente entrega.

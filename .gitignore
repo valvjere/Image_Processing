@@ -1,0 +1,24 @@
+# Archivos compilados
+build/
+*.o
+*.a
+*.so
+
+# Ejecutables
+pipeline_serial
+pipeline_omp
+pipeline_mpi
+
+# Imagenes de salida (las generadas por el pipeline)
+output*.pgm
+output*.png
+*.png
+
+# Imagenes de prueba grandes (se regeneran con el script de Python)
+test_images/
+
+# Archivos temporales del editor
+.vscode/
+.idea/
+*.swp
+*~

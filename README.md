@@ -1,4 +1,3 @@
-cat > README.md << 'EOF'
 # Proyecto II: Procesamiento de Imágenes en Paralelo
 
 ## Curso

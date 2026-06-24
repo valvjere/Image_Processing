@@ -1,0 +1,5 @@
+version,image_size,filter_index,time_seconds
+omp,262144,1,0.035304822
+omp,262144,2,0.007966163
+omp,262144,3,0.007981454
+omp,262144,total,0.051308319

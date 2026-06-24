@@ -1,12 +1,11 @@
 #include "filters.h"
 #include <stdlib.h>
 
-/* ============================================================================
-   F1. AJUSTE DE BRILLO
-   ============================================================================ */
+/*F1. AJUSTE DE BRILLO (OpenMP)*/
 void filter_brightness(const uint8_t *src, uint8_t *dst, int rows, int cols, int delta) {
     int total = rows * cols;
 
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < total; i++) {
         int val = (int)src[i] + delta;
 
@@ -21,23 +20,21 @@ void filter_brightness(const uint8_t *src, uint8_t *dst, int rows, int cols, int
     }
 }
 
-/* ============================================================================
-   F2. UMBRALIZACION
-   ============================================================================ */
+/* F2. UMBRALIZACION (OpenMP)*/
 void filter_threshold(const uint8_t *src, uint8_t *dst, int rows, int cols, int threshold) {
     int total = rows * cols;
 
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < total; i++) {
         dst[i] = (src[i] >= threshold) ? 255 : 0;
     }
 }
 
-/* ============================================================================
-   F3. DESENFOQUE DE CAJA (BOX BLUR)
-   ============================================================================ */
+/*  F3. DESENFOQUE DE CAJA (BOX BLUR) (OpenMP) */
 void filter_box_blur(const uint8_t *src, uint8_t *dst, int rows, int cols, int kernel_size) {
     int radius = kernel_size / 2;
 
+    #pragma omp parallel for schedule(static)
     for (int f = 0; f < rows; f++) {
         for (int c = 0; c < cols; c++) {
             int sum = 0;
@@ -60,9 +57,7 @@ void filter_box_blur(const uint8_t *src, uint8_t *dst, int rows, int cols, int k
     }
 }
 
-/* ============================================================================
-   F4. REALCE DE NITIDEZ (SHARPENING)
-   ============================================================================ */
+/*  F4. REALCE DE NITIDEZ (SHARPENING) (OpenMP) */
 void filter_sharpening(const uint8_t *src, uint8_t *dst, int rows, int cols) {
     int kernel[3][3] = {
         {0, -1, 0},
@@ -70,6 +65,7 @@ void filter_sharpening(const uint8_t *src, uint8_t *dst, int rows, int cols) {
         {0, -1, 0}
     };
 
+    #pragma omp parallel for schedule(static)
     for (int f = 1; f < rows - 1; f++) {
         for (int c = 1; c < cols - 1; c++) {
             int sum = 0;
@@ -92,7 +88,7 @@ void filter_sharpening(const uint8_t *src, uint8_t *dst, int rows, int cols) {
         }
     }
 
-    /* Bordes: copiar sin modificar */
+    /* Bordes: copiar sin modificar (costo O(filas+columnas), no se paraleliza) */
     for (int c = 0; c < cols; c++) {
         dst[c] = src[c];
         dst[(rows - 1) * cols + c] = src[(rows - 1) * cols + c];
@@ -103,9 +99,7 @@ void filter_sharpening(const uint8_t *src, uint8_t *dst, int rows, int cols) {
     }
 }
 
-/* ============================================================================
-   F5. DETECCION DE BORDES (OPERADOR SOBEL)
-   ============================================================================ */
+/*F5. DETECCION DE BORDES (OPERADOR SOBEL) (OpenMP)*/
 void filter_sobel(const uint8_t *src, uint8_t *dst, int rows, int cols) {
     int gx[3][3] = {
         {-1, 0, 1},
@@ -119,6 +113,7 @@ void filter_sobel(const uint8_t *src, uint8_t *dst, int rows, int cols) {
         {1, 2, 1}
     };
 
+    #pragma omp parallel for schedule(static)
     for (int f = 1; f < rows - 1; f++) {
         for (int c = 1; c < cols - 1; c++) {
             int sum_x = 0, sum_y = 0;
@@ -139,7 +134,7 @@ void filter_sobel(const uint8_t *src, uint8_t *dst, int rows, int cols) {
         }
     }
 
-    /* Bordes: fijar a 0 */
+    /* Bordes: fijar a 0 (costo O(filas+columnas), no se paraleliza) */
     for (int c = 0; c < cols; c++) {
         dst[c] = 0;
         dst[(rows - 1) * cols + c] = 0;

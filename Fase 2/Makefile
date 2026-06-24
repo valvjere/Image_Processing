@@ -1,23 +1,22 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -O2 -I./include
-# Flags para la biblioteca del profe (codigo externo): silenciar warnings propios de esa libreria
-CFLAGS_LIB = -O2 -I./include -Wno-unused-result
-LDFLAGS = -lm
+CFLAGS = -Wall -Wextra -O2 -I./include -fopenmp
+# Flags para la biblioteca del profe : silenciar warnings propios de esa libreria
+CFLAGS_LIB = -O2 -I./include -fopenmp -Wno-unused-result
+LDFLAGS = -lm -fopenmp
 
 SRC_DIR = src
 BUILD_DIR = build
 INCLUDE_DIR = include
 
-OBJS_COMMON = $(BUILD_DIR)/pgm.o $(BUILD_DIR)/filters.o $(BUILD_DIR)/timing.o
-OBJS_SERIAL = $(OBJS_COMMON) $(BUILD_DIR)/main.o
+OBJS = $(BUILD_DIR)/pgm.o $(BUILD_DIR)/filters.o $(BUILD_DIR)/timing.o $(BUILD_DIR)/main.o
 
-EXEC_SERIAL = pipeline_serial
+EXEC = pipeline_omp
 
-.PHONY: all serial test clean help
+.PHONY: all omp test clean help
 
-all: serial
+all: omp
 
-serial: $(BUILD_DIR) $(EXEC_SERIAL)
+omp: $(BUILD_DIR) $(EXEC)
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
@@ -35,23 +34,23 @@ $(BUILD_DIR)/timing.o: $(SRC_DIR)/timing.c $(INCLUDE_DIR)/timing.h
 $(BUILD_DIR)/main.o: $(SRC_DIR)/main.c $(INCLUDE_DIR)/pgm.h $(INCLUDE_DIR)/filters.h $(INCLUDE_DIR)/timing.h
 	$(CC) $(CFLAGS) -c $(SRC_DIR)/main.c -o $@
 
-$(EXEC_SERIAL): $(OBJS_SERIAL)
-	$(CC) $(CFLAGS) $(OBJS_SERIAL) -o $@ $(LDFLAGS)
-	@echo "Compilado: $(EXEC_SERIAL)"
+$(EXEC): $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $@ $(LDFLAGS)
+	@echo "Compilado: $(EXEC)"
 
-test: serial
+test: omp
 	@echo "Test: compilacion exitosa"
-	@./$(EXEC_SERIAL) test_images/gradient_512x512.pgm /tmp/test_out.pgm brightness:20 || true
+	@./$(EXEC) test_images/gradient_512x512.pgm /tmp/test_out.pgm brightness:20 || true
 
 clean:
 	rm -rf $(BUILD_DIR)
-	rm -f $(EXEC_SERIAL) pipeline_omp pipeline_mpi
+	rm -f $(EXEC)
 	rm -f *.o
 	@echo "Limpieza completada"
 
 help:
 	@echo "Targets disponibles:"
-	@echo "  make serial  - Compilar version serial"
+	@echo "  make omp     - Compilar (paralelo con OpenMP)"
 	@echo "  make test    - Compilar y probar"
 	@echo "  make clean   - Eliminar archivos compilados"
 	@echo "  make help    - Mostrar esta ayuda"

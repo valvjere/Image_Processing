@@ -4,8 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <omp.h>
 
-/* Parsear especificacion de filtro: "nombre:parametro" o solo "nombre" */
+/* Parsear especificacion de filtro*/
 int parse_filter_spec(const char *spec, FilterSpec *filter) {
     char *copy = (char *)malloc(strlen(spec) + 1);
     if (!copy) return 0;
@@ -32,7 +33,7 @@ int parse_filter_spec(const char *spec, FilterSpec *filter) {
     return 1;
 }
 
-/* Aplicar un filtro segun su nombre. src -> dst */
+/* Aplicar un filtro segun su nombre */
 int apply_one_filter(const FilterSpec *spec, const uint8_t *src, uint8_t *dst,
                      int rows, int cols) {
     if (strcmp(spec->name, "brightness") == 0) {
@@ -61,8 +62,9 @@ void print_usage(const char *program) {
             "  blur:N              - Desenfoque de caja con kernel NxN (ej: blur:5)\n"
             "  sharpen             - Realce de nitidez\n"
             "  edges               - Deteccion de bordes (Sobel)\n\n"
+            "Numero de hilos: controlado por la variable de entorno OMP_NUM_THREADS\n\n"
             "Ejemplo:\n"
-            "  %s entrada.pgm salida.pgm blur:5 sharpen edges brightness:10\n",
+            "  OMP_NUM_THREADS=4 %s entrada.pgm salida.pgm blur:5 sharpen edges brightness:10\n",
             program, program);
 }
 
@@ -76,12 +78,13 @@ int main(int argc, char *argv[]) {
     const char *output_file = argv[2];
     int num_filters = argc - 3;
 
-    printf("=== PIPELINE DE PROCESAMIENTO DE IMAGENES (SERIAL) ===\n");
+    printf("=== PIPELINE DE PROCESAMIENTO DE IMAGENES (OPENMP) ===\n");
     printf("Entrada: %s\n", input_file);
     printf("Salida: %s\n", output_file);
+    printf("Hilos OpenMP (max): %d\n", omp_get_max_threads());
     printf("Numero de filtros: %d\n\n", num_filters);
 
-    /* Leer imagen con la biblioteca del profe */
+    /* Leer imagen con la biblioteca dada */
     int rows, cols;
     uint8_t *img = pgm_read(input_file, &rows, &cols);
     if (!img) {
@@ -131,16 +134,16 @@ int main(int argc, char *argv[]) {
     uint8_t *src = buf_a;
     uint8_t *dst = buf_b;
 
-    double t_start = get_time_seconds();
+    double t_start = omp_get_wtime();
 
     for (int i = 0; i < num_filters; i++) {
         printf("  Aplicando filtro %d: %s\n", i + 1, filters[i].name);
 
-        double t_f_start = get_time_seconds();
+        double t_f_start = omp_get_wtime();
         if (!apply_one_filter(&filters[i], src, dst, rows, cols)) {
             memcpy(dst, src, n);
         }
-        double t_f_end = get_time_seconds();
+        double t_f_end = omp_get_wtime();
         timing->filter_times[i] = t_f_end - t_f_start;
 
         /* Intercambiar buffers (ping-pong) */
@@ -149,13 +152,13 @@ int main(int argc, char *argv[]) {
         dst = tmp;
     }
 
-    double t_end = get_time_seconds();
+    double t_end = omp_get_wtime();
     timing->total_time = t_end - t_start;
 
     /* El resultado final esta en 'src' tras el ultimo intercambio. */
     uint8_t *result = src;
 
-    /* Escribir imagen de salida con la biblioteca del profe */
+    /* Escribir imagen de salida con la biblioteca dada */
     printf("\nEscribiendo imagen de salida...\n");
     if (pgm_write(output_file, result, rows, cols) != 0) {
         fprintf(stderr, "Error: no se pudo escribir imagen de salida\n");
@@ -168,8 +171,8 @@ int main(int argc, char *argv[]) {
 
     char csv_filename[256];
     snprintf(csv_filename, sizeof(csv_filename),
-             "results/timing_serial_%dx%d.csv", cols, rows);
-    timing_to_csv(csv_filename, timing, num_filters, cols * rows, "serial");
+             "results/timing_omp_%dx%d.csv", cols, rows);
+    timing_to_csv(csv_filename, timing, num_filters, cols * rows, "omp");
 
     /* Limpiar */
     free(buf_a);
@@ -184,4 +187,4 @@ int main(int argc, char *argv[]) {
 
     printf("Procesamiento completado exitosamente!\n");
     return 0;
-}  
+}
